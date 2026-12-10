@@ -82,8 +82,16 @@
     .btn-primary { background: var(--navy); color: #fff; }
     .btn-primary:hover { background: var(--navy-dark); }
     .btn-wsp { background: #25d366; color: #fff; margin-top: 8px; }
+    .btn-cal { background: #1a73e8; color: #fff; margin-top: 8px; }
     .btn-copy { background: #e2e8f0; color: var(--text); margin-top: 6px; font-size: 0.88rem; padding: 9px; }
     .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; padding: 9px; font-size: 0.88rem; margin-top: 8px; }
+
+    .filter-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .filter-pill {
+      padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--border);
+      background: #fff; color: var(--navy); font-weight: 600; font-size: 0.82rem; cursor: pointer;
+    }
+    .filter-pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
 
     details.tarifas { margin-bottom: 14px; }
     details.tarifas summary {
@@ -212,6 +220,7 @@
         <strong style="color:#065f46; display:block; margin-bottom:6px;">✅ ¡Turno registrado con éxito!</strong>
         <p id="successText" style="margin:0 0 10px; font-size:0.88rem;"></p>
         <a id="btnWspConfirm" class="btn btn-wsp" target="_blank" rel="noopener">📲 Avisar al Profe Otto por WhatsApp</a>
+        <a id="btnCalConfirm" class="btn btn-cal" target="_blank" rel="noopener">📆 Agregar a Google Calendar</a>
         <button id="btnCopyMsg" class="btn btn-copy" type="button">📋 Copiar mensaje para WhatsApp</button>
       </div>
     </div>
@@ -234,6 +243,12 @@
         <button type="button" class="btn btn-copy" id="btnCerrarAdmin" style="width:auto; margin:0; padding:6px 12px;">Salir</button>
       </div>
       <div id="adminStats" style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:12px; font-size:0.86rem;"></div>
+      <div class="filter-bar" id="adminFilters">
+        <button type="button" class="filter-pill active" data-filter="todas">Todas</button>
+        <button type="button" class="filter-pill" data-filter="Confirmada">Confirmadas</button>
+        <button type="button" class="filter-pill" data-filter="Pagado">Pagadas</button>
+        <button type="button" class="filter-pill" data-filter="Cancelada">Canceladas</button>
+      </div>
       <div id="adminList"></div>
     </div>
 
@@ -248,7 +263,6 @@
   </div>
 
   <script>
-    // PEGÁ AQUÍ TU ENLACE DE APPS SCRIPT (TERMINADO EN /exec)
     var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwADoWd4H_1c0gC7gaJPVyztOegOcyJ4ZflNVt0fdqXAj6JrLJuXZ8nNcwzTXlRGi8G/exec';
 
     var HORARIOS = ['16:00', '17:00', '18:00', '19:00'];
@@ -268,6 +282,8 @@
     var selectedHora = '';
     var lastWspText = '';
     var adminPinCache = '';
+    var adminBookingsCache = [];
+    var adminCurrentFilter = 'todas';
 
     function callApi(action, data) {
       var body = Object.assign({ action: action }, data || {});
@@ -275,6 +291,23 @@
         method: 'POST',
         body: JSON.stringify(body)
       }).then(function(r) { return r.json(); });
+    }
+
+    function buildGoogleCalendarUrl(fecha, hora, duracion, alumno, nivel, tema) {
+      var dateClean = fecha.replace(/-/g, '');
+      var parts = hora.split(':').map(Number);
+      var startMins = parts[0] * 60 + parts[1];
+      var endMins = startMins + (duracion === '1h30' ? 90 : 60);
+      var startStr = String(Math.floor(startMins / 60)).padStart(2, '0') + String(startMins % 60).padStart(2, '0') + '00';
+      var endStr = String(Math.floor(endMins / 60)).padStart(2, '0') + String(endMins % 60).padStart(2, '0') + '00';
+
+      var title = encodeURIComponent('Clase de Matemática · Profe Otto (' + alumno + ')');
+      var details = encodeURIComponent('Alumno/a: ' + alumno + ' (' + nivel + ')\nTema: ' + (tema || 'A confirmar') + '\nModalidad: ' + (duracion === '1h30' ? '1 h 30 min' : '1 hora'));
+      var location = encodeURIComponent('Punta Alta, Buenos Aires');
+
+      return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + title +
+        '&dates=' + dateClean + 'T' + startStr + '/' + dateClean + 'T' + endStr +
+        '&ctz=America/Argentina/Buenos_Aires&details=' + details + '&location=' + location;
     }
 
     function getNextValidWeekday() {
@@ -344,7 +377,6 @@
     }
 
     function loadAvailability() {
-      if (SCRIPT_URL.indexOf('http') !== 0) return;
       callApi('availability').then(function(res) {
         if (res && res.ok) {
           occupiedMap = res.occupied || {};
@@ -395,6 +427,7 @@
         lastWspText = 'Hola Profe Otto! Reservé turno desde la web:\n• Alumno/a: ' + alumno + ' (' + nivel + ')\n• Fecha: ' + fecha + ' a las ' + payload.hora + ' hs (' + (duracion === '1h30' ? '1 h 30 min' : '1 h') + ')\n• Modalidad: ' + modalidad + '\n• Tema: ' + (tema || 'A confirmar') + '\n• Código: ' + res.id;
         document.getElementById('successText').textContent = 'Código ' + res.id + ' · ' + fecha + ' a las ' + payload.hora + ' hs.';
         document.getElementById('btnWspConfirm').href = 'https://api.whatsapp.com/send?phone=5492932535062&text=' + encodeURIComponent(lastWspText);
+        document.getElementById('btnCalConfirm').href = buildGoogleCalendarUrl(fecha, payload.hora, duracion, alumno, nivel, tema);
         document.getElementById('successBox').classList.remove('hidden');
       }).catch(function() {
         btn.disabled = false;
@@ -433,6 +466,16 @@
             '<div style="font-size:0.8rem; color:var(--muted);">Tema: ' + r.tema + '</div>';
 
           if (r.estado !== 'Cancelada' && diffHours > 0) {
+            var calA = document.createElement('a');
+            calA.className = 'btn btn-cal';
+            calA.style.padding = '8px';
+            calA.style.fontSize = '0.86rem';
+            calA.target = '_blank';
+            calA.rel = 'noopener';
+            calA.href = buildGoogleCalendarUrl(r.fecha, r.hora, r.duracion, r.alumno, r.nivel, r.tema);
+            calA.textContent = '📆 Agendar en Google Calendar';
+            div.appendChild(calA);
+
             if (diffHours >= 24) {
               var cancelBtn = document.createElement('button');
               cancelBtn.type = 'button';
@@ -496,8 +539,9 @@
         callApi('adminAll', { pin: adminPinCache }).then(function(res) {
           if (!res || !res.ok) return alert(res ? res.error : 'PIN incorrecto');
           backdrop.classList.add('hidden');
+          adminBookingsCache = res.bookings || [];
           switchTab('admin');
-          renderAdmin(res.bookings);
+          renderAdmin();
         });
       };
       document.getElementById('pinCancel').addEventListener('click', function() { backdrop.classList.add('hidden'); });
@@ -505,32 +549,53 @@
       inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') tryEnter(); });
     }
 
-    function renderAdmin(bookings) {
-      var active = bookings.filter(function(b) { return b.estado !== 'Cancelada'; });
+    function renderAdmin() {
+      var active = adminBookingsCache.filter(function(b) { return b.estado !== 'Cancelada'; });
+      var paid = adminBookingsCache.filter(function(b) { return b.estado === 'Pagado'; });
       var totalFact = active.reduce(function(acc, b) { return acc + b.total; }, 0);
+      var totalCobrado = paid.reduce(function(acc, b) { return acc + b.total; }, 0);
+
       document.getElementById('adminStats').innerHTML =
-        '<strong>Reservas activas:</strong> ' + active.length + ' · <strong>Total estimado:</strong> $' + totalFact.toLocaleString('es-AR');
+        '<strong>Activas:</strong> ' + active.length + ' · <strong>Estimado:</strong> $' + totalFact.toLocaleString('es-AR') +
+        ' · <strong>Cobrado:</strong> $' + totalCobrado.toLocaleString('es-AR');
+
+      var filtered = adminCurrentFilter === 'todas'
+        ? adminBookingsCache
+        : adminBookingsCache.filter(function(b) { return b.estado === adminCurrentFilter; });
 
       var list = document.getElementById('adminList');
       list.innerHTML = '';
-      bookings.forEach(function(b) {
+      if (!filtered.length) {
+        list.innerHTML = '<p style="color:var(--muted); font-size:0.88rem;">No hay reservas en esta vista.</p>';
+        return;
+      }
+
+      filtered.forEach(function(b) {
+        var calUrl = buildGoogleCalendarUrl(b.fecha, b.hora, b.duracion, b.alumno, b.nivel, b.tema);
         var div = document.createElement('div');
         div.className = 'booking-item';
         div.innerHTML =
-          '<div style="display:flex; justify-content:space-between;">' +
-            '<strong>' + b.fecha + ' · ' + b.hora + ' hs (' + b.duracion + ')</strong>' +
+          '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+            '<strong>' + b.fecha + ' · ' + b.hora + ' hs (' + (b.duracion === '1h30' ? '1h 30m' : '1h') + ')</strong>' +
             '<span class="tag ' + (b.estado === 'Cancelada' ? 'tag-cancel' : (b.estado === 'Pagado' ? 'tag-paid' : 'tag-ok')) + '">' + b.estado + '</span>' +
           '</div>' +
           '<div style="font-size:0.86rem; margin:4px 0;">' + b.alumno + ' (' + b.nivel + ') · ' + b.modalidad + ' · $' + b.total.toLocaleString('es-AR') + '</div>' +
           '<div style="font-size:0.8rem; color:var(--muted);">Tel: ' + b.telefono + ' · Tema: ' + b.tema + '</div>' +
-          '<div style="display:flex; gap:6px; margin-top:8px;">' +
-            '<button type="button" class="btn btn-copy" style="margin:0; padding:6px;" data-act="Pagado">💵 Marcar Pagado</button>' +
-            '<button type="button" class="btn btn-danger" style="margin:0; padding:6px;" data-act="Cancelada">✕ Cancelar</button>' +
+          '<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">' +
+            '<button type="button" class="btn btn-copy" style="margin:0; padding:6px; font-size:0.82rem;" data-act="Pagado">💵 Pagado</button>' +
+            '<a class="btn btn-cal" style="margin:0; padding:6px; font-size:0.82rem;" href="' + calUrl + '" target="_blank" rel="noopener">📆 Calendar</a>' +
+            '<button type="button" class="btn btn-danger" style="margin:0; padding:6px; font-size:0.82rem;" data-act="Cancelada">✕ Cancelar</button>' +
+            '<button type="button" class="btn btn-copy" style="margin:0; padding:6px; font-size:0.82rem; color:#64748b;" data-act="Eliminada">🗑️ Borrar</button>' +
           '</div>';
         div.querySelectorAll('button').forEach(function(btn) {
           btn.addEventListener('click', function() {
-            callApi('adminStatus', { pin: adminPinCache, id: b.id, newStatus: btn.dataset.act }).then(function() {
-              callApi('adminAll', { pin: adminPinCache }).then(function(r) { renderAdmin(r.bookings); });
+            var act = btn.dataset.act;
+            if (act === 'Eliminada' && !confirm('¿Eliminar definitivamente esta fila de la planilla?')) return;
+            callApi('adminStatus', { pin: adminPinCache, id: b.id, newStatus: act }).then(function() {
+              callApi('adminAll', { pin: adminPinCache }).then(function(r) {
+                adminBookingsCache = r.bookings || [];
+                renderAdmin();
+              });
               loadAvailability();
             });
           });
@@ -560,6 +625,15 @@
         document.getElementById(id).addEventListener('change', function() {
           updatePrice();
           renderSlots();
+        });
+      });
+
+      document.querySelectorAll('#adminFilters .filter-pill').forEach(function(pill) {
+        pill.addEventListener('click', function() {
+          document.querySelectorAll('#adminFilters .filter-pill').forEach(function(p) { p.classList.remove('active'); });
+          pill.classList.add('active');
+          adminCurrentFilter = pill.dataset.filter;
+          renderAdmin();
         });
       });
 
