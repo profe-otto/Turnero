@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profe Otto · Turnero de Matemática</title>
+  <style>
+    :root {
+      --navy: #1e3a5f;
+      --navy-dark: #142842;
+      --coral: #e05a47;
+      --green: #1f8b4c;
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --border: #d8e1ec;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; color: var(--text); background-color: var(--bg);
+      background-image: linear-gradient(#e6edf5 1px, transparent 1px), linear-gradient(90deg, #e6edf5 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    .container { max-width: 720px; margin: 0 auto; padding: 16px; }
+    header {
+      background: var(--navy); color: #fff; border-radius: 14px; padding: 20px;
+      text-align: center; box-shadow: 0 6px 18px rgba(30,58,95,0.16); margin-bottom: 16px;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.5rem; letter-spacing: 0.3px; }
+    header .badge {
+      display: inline-block; background: var(--coral); color: #fff; padding: 4px 12px;
+      border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+    }
+    header p { margin: 8px 0 0; font-size: 0.85rem; color: #dbe7f5; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      flex: 1; padding: 12px; border: 2px solid var(--border); background: #fff;
+      border-radius: 10px; font-weight: 700; color: var(--navy); cursor: pointer; font-size: 0.95rem;
+    }
+    .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; margin-bottom: 16px; box-shadow: 0 3px 10px rgba(15,23,42,0.04);
+    }
+    .hidden { display: none !important; }
+
+    label { display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 5px; color: var(--navy); }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px;
+      font-size: 0.95rem; margin-bottom: 12px; background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--navy); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 540px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .slots-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    @media (max-width: 480px) { .slots-grid { grid-template-columns: repeat(2, 1fr); } }
+    .slot-btn {
+      padding: 10px 6px; border: 2px solid var(--border); border-radius: 10px; background: #fff;
+      cursor: pointer; text-align: center; transition: 0.15s;
+    }
+    .slot-btn strong { display: block; font-size: 1rem; color: var(--navy); }
+    .slot-btn span { font-size: 0.78rem; color: var(--green); font-weight: 600; }
+    .slot-btn.selected { border-color: var(--navy); background: #eef4fb; }
+    .slot-btn:disabled { opacity: 0.45; cursor: not-allowed; background: #f1f5f9; }
+    .slot-btn:disabled span { color: #94a3b8; }
+
+    .price-box {
+      background: #f0f6ff; border: 1.5px dashed var(--navy); border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .price-box .amount { font-size: 1.35rem; font-weight: 800; color: var(--navy); }
+
+    .btn {
+      width: 100%; padding: 13px; border: none; border-radius: 10px; font-weight: 700;
+      font-size: 1rem; cursor: pointer; text-align: center; text-decoration: none; display: inline-block;
+    }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-primary:hover { background: var(--navy-dark); }
+    .btn-wsp { background: #25d366; color: #fff; margin-top: 8px; }
+    .btn-copy { background: #e2e8f0; color: var(--text); margin-top: 6px; font-size: 0.88rem; padding: 9px; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; padding: 9px; font-size: 0.88rem; margin-top: 8px; }
+
+    details.tarifas { margin-bottom: 14px; }
+    details.tarifas summary {
+      cursor: pointer; font-weight: 700; color: var(--navy); padding: 10px 14px;
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 8px; background: #fff; }
+    th, td { border: 1px solid var(--border); padding: 6px; text-align: center; }
+    th { background: var(--navy); color: #fff; }
+
+    .booking-item {
+      border: 1.5px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; background: #fff;
+    }
+    .tag { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
+    .tag-ok { background: #dcfce7; color: #166534; }
+    .tag-paid { background: #dbeafe; color: #1e40af; }
+    .tag-cancel { background: #fee2e2; color: #991b1b; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .modal-box {
+      background: #fff; border-radius: 14px; max-width: 420px; width: 100%; padding: 20px;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.2);
+    }
+    footer { text-align: center; padding: 16px 0 28px; font-size: 0.82rem; color: var(--muted); }
+    .admin-link { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>PROFE OTTO · MATEMÁTICA</h1>
+      <span class="badge">Primaria y Secundaria · Punta Alta</span>
+      <p>Lunes a Viernes de 16:00 a 20:00 hs · Grupos reducidos (máx. 4 alumnos)</p>
+    </header>
+
+    <details class="tarifas">
+      <summary>📋 Ver tabla de aranceles vigentes</summary>
+      <table>
+        <thead>
+          <tr><th>Modalidad</th><th>Prim 1h</th><th>Prim 1h30</th><th>Sec 1h</th><th>Sec 1h30</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Individual</strong></td><td>$12.000</td><td>$18.000</td><td>$15.000</td><td>$23.000</td></tr>
+          <tr><td><strong>Pack Semanal (3 clases)</strong></td><td>$32.000</td><td>$48.000</td><td>$40.000</td><td>$60.000</td></tr>
+          <tr><td><strong>Grupo de 2 (c/u)</strong></td><td>$9.500</td><td>$14.500</td><td>$12.000</td><td>$18.000</td></tr>
+          <tr><td><strong>Grupo de 3 (c/u)</strong></td><td>$8.500</td><td>$13.000</td><td>$10.500</td><td>$16.000</td></tr>
+          <tr><td><strong>Grupo de 4 (c/u)</strong></td><td>$8.000</td><td>$12.000</td><td>$10.000</td><td>$15.000</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:0.78rem; color:var(--muted); margin:6px 4px 0;">
+        • Pack semanal: pago por adelantado (alias: <strong>ottomondaca.mp</strong>). Grupos: compañeros del mismo año.
+      </p>
+    </details>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabReservar">📅 Reservar Turno</button>
+      <button type="button" class="tab-btn" id="tabMisReservas">🔎 Mis Reservas</button>
+    </div>
+
+    <div id="viewReservar" class="card">
+      <div class="grid-2">
+        <div>
+          <label>Fecha de la clase (Lun a Vie)</label>
+          <input type="date" id="inpFecha" />
+        </div>
+        <div>
+          <label>Duración del módulo</label>
+          <select id="inpDuracion">
+            <option value="1h">1 hora</option>
+            <option value="1h30">1 hora 30 min</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Horario de inicio disponible</label>
+      <div id="slotsContainer" class="slots-grid"></div>
+
+      <div class="grid-2">
+        <div>
+          <label>Nivel escolar</label>
+          <select id="inpNivel">
+            <option value="Secundaria">Secundaria</option>
+            <option value="Primaria">Primaria</option>
+          </select>
+        </div>
+        <div>
+          <label>Modalidad</label>
+          <select id="inpModalidad">
+            <option value="Individual">Clase individual (1 lugar)</option>
+            <option value="Pack">Pack semanal - 3 clases (1 lugar)</option>
+            <option value="Grupo2">Grupo de 2 compañeros (2 lugares)</option>
+            <option value="Grupo3">Grupo de 3 compañeros (3 lugares)</option>
+            <option value="Grupo4">Grupo de 4 compañeros (4 lugares)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label>Nombre y apellido del alumno/a</label>
+          <input type="text" id="inpAlumno" placeholder="Ej: Lucas Gómez" />
+        </div>
+        <div>
+          <label>WhatsApp de contacto (sin 0 ni 15)</label>
+          <input type="tel" id="inpTelefono" placeholder="Ej: 2932535062" />
+        </div>
+      </div>
+
+      <label>Año y tema a preparar</label>
+      <input type="text" id="inpTema" placeholder="Ej: 3° año - Ecuaciones y fracciones" />
+
+      <div class="price-box">
+        <div>
+          <div style="font-size:0.82rem; color:var(--muted);" id="priceDetail">Total por clase</div>
+          <div style="font-size:0.76rem; color:var(--navy);">Alias MP: <strong>ottomondaca.mp</strong></div>
+        </div>
+        <div class="amount" id="priceTotal">$15.000</div>
+      </div>
+
+      <button type="button" class="btn btn-primary" id="btnConfirmar">Confirmar Reserva</button>
+
+      <div id="successBox" class="hidden" style="margin-top:16px; padding:14px; background:#ecfdf5; border:1.5px solid #6ee7b7; border-radius:12px;">
+        <strong style="color:#065f46; display:block; margin-bottom:6px;">✅ ¡Turno registrado con éxito!</strong>
+        <p id="successText" style="margin:0 0 10px; font-size:0.88rem;"></p>
+        <a id="btnWspConfirm" class="btn btn-wsp" target="_blank" rel="noopener">📲 Avisar al Profe Otto por WhatsApp</a>
+        <button id="btnCopyMsg" class="btn btn-copy" type="button">📋 Copiar mensaje para WhatsApp</button>
+      </div>
+    </div>
+
+    <div id="viewMisReservas" class="card hidden">
+      <label>Ingresá tu número de WhatsApp para ver tus turnos</label>
+      <div style="display:flex; gap:8px;">
+        <input type="tel" id="inpSearchPhone" placeholder="Ej: 2932535062" style="margin-bottom:0;" />
+        <button type="button" class="btn btn-primary" id="btnBuscar" style="width:auto; padding:0 18px;">Buscar</button>
+      </div>
+      <p style="font-size:0.78rem; color:var(--muted); margin:6px 0 14px;">
+        Se muestran tus próximas clases y el historial de los últimos 30 días. Cancelaciones sin cargo hasta 24 hs antes.
+      </p>
+      <div id="clientBookingsList"></div>
+    </div>
+
+    <div id="viewAdmin" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong style="color:var(--navy); font-size:1.1rem;">🔒 Agenda Privada · Profe Otto</strong>
+        <button type="button" class="btn btn-copy" id="btnCerrarAdmin" style="width:auto; margin:0; padding:6px 12px;">Salir</button>
+      </div>
+      <div id="adminStats" style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:12px; font-size:0.86rem;"></div>
+      <div id="adminList"></div>
+    </div>
+
+    <footer>
+      Turnero Oficial · Profe Otto Matemática · Punta Alta<br/>
+      <button type="button" class="admin-link" id="btnOpenPin">🔒 Acceso Profe Otto</button>
+    </footer>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-box" id="modalContent"></div>
+  </div>
+
+  <script>
+    // PEGÁ AQUÍ TU ENLACE DE APPS SCRIPT (TERMINADO EN /exec)
+    var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwADoWd4H_1c0gC7gaJPVyztOegOcyJ4ZflNVt0fdqXAj6JrLJuXZ8nNcwzTXlRGi8G/exec';
+
+    var HORARIOS = ['16:00', '17:00', '18:00', '19:00'];
+    var PRICES = {
+      Primaria: {
+        '1h':   { Individual: 12000, Pack: 32000, Grupo2: 19000, Grupo3: 25500, Grupo4: 32000 },
+        '1h30': { Individual: 18000, Pack: 48000, Grupo2: 29000, Grupo3: 39000, Grupo4: 48000 }
+      },
+      Secundaria: {
+        '1h':   { Individual: 15000, Pack: 40000, Grupo2: 24000, Grupo3: 31500, Grupo4: 40000 },
+        '1h30': { Individual: 23000, Pack: 60000, Grupo2: 36000, Grupo3: 48000, Grupo4: 60000 }
+      }
+    };
+    var SEATS_MAP = { Individual: 1, Pack: 1, Grupo2: 2, Grupo3: 3, Grupo4: 4 };
+
+    var occupiedMap = {};
+    var selectedHora = '';
+    var lastWspText = '';
+    var adminPinCache = '';
+
+    function callApi(action, data) {
+      var body = Object.assign({ action: action }, data || {});
+      return fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify(body)
+      }).then(function(r) { return r.json(); });
+    }
+
+    function getNextValidWeekday() {
+      var d = new Date(Date.now() + 13 * 60 * 60 * 1000);
+      while (d.getDay() === 0 || d.getDay() === 6) {
+        d.setDate(d.getDate() + 1);
+      }
+      var yyyy = d.getFullYear();
+      var mm = String(d.getMonth() + 1).padStart(2, '0');
+      var dd = String(d.getDate()).padStart(2, '0');
+      return yyyy + '-' + mm + '-' + dd;
+    }
+
+    function switchTab(tab) {
+      document.getElementById('viewReservar').classList.toggle('hidden', tab !== 'reservar');
+      document.getElementById('viewMisReservas').classList.toggle('hidden', tab !== 'mis');
+      document.getElementById('viewAdmin').classList.toggle('hidden', tab !== 'admin');
+      document.getElementById('tabReservar').classList.toggle('active', tab === 'reservar');
+      document.getElementById('tabMisReservas').classList.toggle('active', tab === 'mis');
+    }
+
+    function renderSlots() {
+      var cont = document.getElementById('slotsContainer');
+      var fecha = document.getElementById('inpFecha').value;
+      var dur = document.getElementById('inpDuracion').value;
+      var mod = document.getElementById('inpModalidad').value;
+      var needed = SEATS_MAP[mod];
+      cont.innerHTML = '';
+
+      HORARIOS.forEach(function(h, idx) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slot-btn' + (selectedHora === h ? ' selected' : '');
+
+        if (dur === '1h30' && idx === HORARIOS.length - 1) {
+          btn.disabled = true;
+          btn.innerHTML = '<strong>' + h + '</strong><span>No disp. 1h30</span>';
+        } else {
+          var used1 = occupiedMap[fecha + '_' + h] || 0;
+          var used2 = dur === '1h30' ? (occupiedMap[fecha + '_' + HORARIOS[idx + 1]] || 0) : 0;
+          var free = Math.min(4 - used1, 4 - used2);
+
+          if (free < needed) {
+            btn.disabled = true;
+            btn.innerHTML = '<strong>' + h + '</strong><span>Completo</span>';
+          } else {
+            btn.innerHTML = '<strong>' + h + '</strong><span>' + free + ' lugar' + (free > 1 ? 'es' : '') + '</span>';
+            btn.addEventListener('click', function() {
+              selectedHora = h;
+              renderSlots();
+            });
+          }
+        }
+        cont.appendChild(btn);
+      });
+    }
+
+    function updatePrice() {
+      var nivel = document.getElementById('inpNivel').value;
+      var dur = document.getElementById('inpDuracion').value;
+      var mod = document.getElementById('inpModalidad').value;
+      var total = PRICES[nivel][dur][mod];
+      document.getElementById('priceTotal').textContent = '$' + total.toLocaleString('es-AR');
+      document.getElementById('priceDetail').textContent =
+        mod === 'Pack' ? 'Total Pack Semanal (3 clases)' :
+        mod.indexOf('Grupo') === 0 ? 'Total grupo completo (' + SEATS_MAP[mod] + ' alumnos)' : 'Total por clase individual';
+    }
+
+    function loadAvailability() {
+      if (SCRIPT_URL.indexOf('http') !== 0) return;
+      callApi('availability').then(function(res) {
+        if (res && res.ok) {
+          occupiedMap = res.occupied || {};
+          renderSlots();
+        }
+      });
+    }
+
+    function submitBooking() {
+      var fecha = document.getElementById('inpFecha').value;
+      var duracion = document.getElementById('inpDuracion').value;
+      var nivel = document.getElementById('inpNivel').value;
+      var modalidad = document.getElementById('inpModalidad').value;
+      var alumno = document.getElementById('inpAlumno').value.trim();
+      var telefono = document.getElementById('inpTelefono').value.trim();
+      var tema = document.getElementById('inpTema').value.trim();
+
+      if (!selectedHora) return alert('Seleccioná un horario disponible.');
+      if (!alumno || telefono.length < 7) return alert('Completá el nombre del alumno y un WhatsApp válido.');
+
+      var btn = document.getElementById('btnConfirmar');
+      btn.disabled = true;
+      btn.textContent = 'Guardando reserva...';
+
+      var total = PRICES[nivel][duracion][modalidad];
+      var payload = {
+        fecha: fecha,
+        hora: selectedHora,
+        duracion: duracion,
+        alumno: alumno,
+        nivel: nivel,
+        modalidad: modalidad,
+        cantidad: SEATS_MAP[modalidad],
+        telefono: telefono,
+        tema: tema,
+        total: total
+      };
+
+      callApi('book', payload).then(function(res) {
+        btn.disabled = false;
+        btn.textContent = 'Confirmar Reserva';
+        if (!res || !res.ok) return alert(res ? res.error : 'Error al guardar.');
+
+        occupiedMap = res.occupied;
+        selectedHora = '';
+        renderSlots();
+
+        lastWspText = 'Hola Profe Otto! Reservé turno desde la web:\n• Alumno/a: ' + alumno + ' (' + nivel + ')\n• Fecha: ' + fecha + ' a las ' + payload.hora + ' hs (' + (duracion === '1h30' ? '1 h 30 min' : '1 h') + ')\n• Modalidad: ' + modalidad + '\n• Tema: ' + (tema || 'A confirmar') + '\n• Código: ' + res.id;
+        document.getElementById('successText').textContent = 'Código ' + res.id + ' · ' + fecha + ' a las ' + payload.hora + ' hs.';
+        document.getElementById('btnWspConfirm').href = 'https://api.whatsapp.com/send?phone=5492932535062&text=' + encodeURIComponent(lastWspText);
+        document.getElementById('successBox').classList.remove('hidden');
+      }).catch(function() {
+        btn.disabled = false;
+        btn.textContent = 'Confirmar Reserva';
+        alert('Error de conexión. Verificá tu internet o la URL del servidor.');
+      });
+    }
+
+    function searchClientBookings() {
+      var phone = document.getElementById('inpSearchPhone').value.trim();
+      var list = document.getElementById('clientBookingsList');
+      list.innerHTML = '<p>Buscando reservas...</p>';
+
+      callApi('clientBookings', { phone: phone }).then(function(res) {
+        var rows = (res && res.bookings) ? res.bookings : [];
+        if (!rows.length) {
+          list.innerHTML = '<p style="color:var(--muted);">No se encontraron turnos recientes para ese número.</p>';
+          return;
+        }
+        list.innerHTML = '';
+        rows.forEach(function(r) {
+          var p = r.fecha.split('-').map(Number);
+          var t = r.hora.split(':').map(Number);
+          var classDate = new Date(p[0], p[1] - 1, p[2], t[0], t[1]);
+          var diffHours = (classDate - new Date()) / (1000 * 60 * 60);
+
+          var div = document.createElement('div');
+          div.className = 'booking-item';
+          var tagClass = r.estado === 'Cancelada' ? 'tag-cancel' : (r.estado === 'Pagado' ? 'tag-paid' : 'tag-ok');
+          div.innerHTML =
+            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+              '<strong>' + r.fecha + ' · ' + r.hora + ' hs (' + (r.duracion === '1h30' ? '1h 30m' : '1h') + ')</strong>' +
+              '<span class="tag ' + tagClass + '">' + r.estado + '</span>' +
+            '</div>' +
+            '<div style="font-size:0.86rem; margin-top:4px;">' + r.alumno + ' · ' + r.nivel + ' · ' + r.modalidad + '</div>' +
+            '<div style="font-size:0.8rem; color:var(--muted);">Tema: ' + r.tema + '</div>';
+
+          if (r.estado !== 'Cancelada' && diffHours > 0) {
+            if (diffHours >= 24) {
+              var cancelBtn = document.createElement('button');
+              cancelBtn.type = 'button';
+              cancelBtn.className = 'btn btn-danger';
+              cancelBtn.textContent = '✕ Cancelar turno';
+              cancelBtn.addEventListener('click', function() { confirmCancelModal(r, phone); });
+              div.appendChild(cancelBtn);
+            } else {
+              var msg = 'Hola Profe Otto, necesito avisar que no voy a poder asistir al turno del ' + r.fecha + ' a las ' + r.hora + ' hs (' + r.alumno + ').';
+              var wspA = document.createElement('a');
+              wspA.className = 'btn btn-wsp';
+              wspA.target = '_blank';
+              wspA.href = 'https://api.whatsapp.com/send?phone=5492932535062&text=' + encodeURIComponent(msg);
+              wspA.textContent = 'Pedir cancelación por WhatsApp (< 24 hs)';
+              div.appendChild(wspA);
+            }
+          }
+          list.appendChild(div);
+        });
+      });
+    }
+
+    function confirmCancelModal(r, phone) {
+      var backdrop = document.getElementById('modalBackdrop');
+      var box = document.getElementById('modalContent');
+      box.innerHTML =
+        '<h3 style="margin:0 0 8px; color:#b91c1c;">⚠️ Confirmar cancelación</h3>' +
+        '<p style="font-size:0.9rem; margin:0 0 14px;">¿Seguro que querés cancelar la clase de <strong>' + r.alumno + '</strong> del <strong>' + r.fecha + ' a las ' + r.hora + ' hs</strong>? El lugar volverá a quedar libre automáticamente.</p>' +
+        '<div style="display:flex; gap:8px;">' +
+          '<button type="button" id="mKeep" class="btn btn-copy" style="margin:0;">No, mantener turno</button>' +
+          '<button type="button" id="mConfirm" class="btn btn-danger" style="margin:0;">Sí, cancelar</button>' +
+        '</div>';
+      backdrop.classList.remove('hidden');
+      document.getElementById('mKeep').addEventListener('click', function() { backdrop.classList.add('hidden'); });
+      document.getElementById('mConfirm').addEventListener('click', function() {
+        backdrop.classList.add('hidden');
+        callApi('cancel', { id: r.id, phone: phone }).then(function(res) {
+          if (!res || !res.ok) return alert(res ? res.error : 'Error al cancelar.');
+          occupiedMap = res.occupied;
+          renderSlots();
+          searchClientBookings();
+        });
+      });
+    }
+
+    function openPinModal() {
+      var backdrop = document.getElementById('modalBackdrop');
+      var box = document.getElementById('modalContent');
+      box.innerHTML =
+        '<h3 style="margin:0 0 8px; color:var(--navy);">🔒 Acceso Profe Otto</h3>' +
+        '<input type="password" id="inpPin" placeholder="Ingresá tu PIN" maxlength="6" />' +
+        '<div style="display:flex; gap:8px;">' +
+          '<button type="button" id="pinCancel" class="btn btn-copy" style="margin:0;">Cerrar</button>' +
+          '<button type="button" id="pinEnter" class="btn btn-primary" style="margin:0;">Entrar</button>' +
+        '</div>';
+      backdrop.classList.remove('hidden');
+      var inp = document.getElementById('inpPin');
+      inp.focus();
+      var tryEnter = function() {
+        adminPinCache = inp.value;
+        callApi('adminAll', { pin: adminPinCache }).then(function(res) {
+          if (!res || !res.ok) return alert(res ? res.error : 'PIN incorrecto');
+          backdrop.classList.add('hidden');
+          switchTab('admin');
+          renderAdmin(res.bookings);
+        });
+      };
+      document.getElementById('pinCancel').addEventListener('click', function() { backdrop.classList.add('hidden'); });
+      document.getElementById('pinEnter').addEventListener('click', tryEnter);
+      inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') tryEnter(); });
+    }
+
+    function renderAdmin(bookings) {
+      var active = bookings.filter(function(b) { return b.estado !== 'Cancelada'; });
+      var totalFact = active.reduce(function(acc, b) { return acc + b.total; }, 0);
+      document.getElementById('adminStats').innerHTML =
+        '<strong>Reservas activas:</strong> ' + active.length + ' · <strong>Total estimado:</strong> $' + totalFact.toLocaleString('es-AR');
+
+      var list = document.getElementById('adminList');
+      list.innerHTML = '';
+      bookings.forEach(function(b) {
+        var div = document.createElement('div');
+        div.className = 'booking-item';
+        div.innerHTML =
+          '<div style="display:flex; justify-content:space-between;">' +
+            '<strong>' + b.fecha + ' · ' + b.hora + ' hs (' + b.duracion + ')</strong>' +
+            '<span class="tag ' + (b.estado === 'Cancelada' ? 'tag-cancel' : (b.estado === 'Pagado' ? 'tag-paid' : 'tag-ok')) + '">' + b.estado + '</span>' +
+          '</div>' +
+          '<div style="font-size:0.86rem; margin:4px 0;">' + b.alumno + ' (' + b.nivel + ') · ' + b.modalidad + ' · $' + b.total.toLocaleString('es-AR') + '</div>' +
+          '<div style="font-size:0.8rem; color:var(--muted);">Tel: ' + b.telefono + ' · Tema: ' + b.tema + '</div>' +
+          '<div style="display:flex; gap:6px; margin-top:8px;">' +
+            '<button type="button" class="btn btn-copy" style="margin:0; padding:6px;" data-act="Pagado">💵 Marcar Pagado</button>' +
+            '<button type="button" class="btn btn-danger" style="margin:0; padding:6px;" data-act="Cancelada">✕ Cancelar</button>' +
+          '</div>';
+        div.querySelectorAll('button').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            callApi('adminStatus', { pin: adminPinCache, id: b.id, newStatus: btn.dataset.act }).then(function() {
+              callApi('adminAll', { pin: adminPinCache }).then(function(r) { renderAdmin(r.bookings); });
+              loadAvailability();
+            });
+          });
+        });
+        list.appendChild(div);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      var inpFecha = document.getElementById('inpFecha');
+      var minDate = getNextValidWeekday();
+      inpFecha.min = minDate;
+      inpFecha.value = minDate;
+
+      inpFecha.addEventListener('change', function() {
+        var p = inpFecha.value.split('-').map(Number);
+        var day = new Date(p[0], p[1] - 1, p[2]).getDay();
+        if (day === 0 || day === 6) {
+          alert('Atención únicamente de lunes a viernes de 16:00 a 20:00 hs.');
+          inpFecha.value = getNextValidWeekday();
+        }
+        selectedHora = '';
+        renderSlots();
+      });
+
+      ['inpDuracion', 'inpNivel', 'inpModalidad'].forEach(function(id) {
+        document.getElementById(id).addEventListener('change', function() {
+          updatePrice();
+          renderSlots();
+        });
+      });
+
+      document.getElementById('tabReservar').addEventListener('click', function() { switchTab('reservar'); });
+      document.getElementById('tabMisReservas').addEventListener('click', function() { switchTab('mis'); });
+      document.getElementById('btnConfirmar').addEventListener('click', submitBooking);
+      document.getElementById('btnBuscar').addEventListener('click', searchClientBookings);
+      document.getElementById('btnOpenPin').addEventListener('click', openPinModal);
+      document.getElementById('btnCerrarAdmin').addEventListener('click', function() { switchTab('reservar'); });
+      document.getElementById('btnCopyMsg').addEventListener('click', function() {
+        if (navigator.clipboard) navigator.clipboard.writeText(lastWspText);
+        alert('Mensaje copiado al portapapeles.');
+      });
+
+      updatePrice();
+      renderSlots();
+      loadAvailability();
+    });
+  </script>
+</body>
+</html>
